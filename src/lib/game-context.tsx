@@ -14,6 +14,8 @@ import {
   createDefaultGameData,
   deriveProgressStats,
   makeSession,
+  markQuestionSeenData,
+  recordDisplayedAnswerOutcome,
   type GameData,
   type ProgressStats,
   type UserSettings,
@@ -80,9 +82,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
     (category: PlayCategory) => {
       const current = dataRef.current;
       if (!ready || current.activeSession) return false;
-      const session = makeSession(category, current.recentQuestionIds);
+      const session = makeSession(category, current.recentQuestionIds, Math.random, Date.now(), {
+        questionHistory: current.questionHistory,
+        recentSessions: current.recentSessions,
+        totalCompletedGames: current.totalGames,
+      });
       if (!session) return false;
-      commit({ ...current, activeSession: session });
+      // Record the first displayed question as seen immediately so abandoned games track it.
+      const withActive: GameData = { ...current, activeSession: session };
+      const next = markQuestionSeenData(withActive, session.questionIds[0]);
+      commit(next);
       return true;
     },
     [commit, ready],
@@ -98,7 +107,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
       if (session.answers[session.currentIndex] !== null) return false;
       const answers = [...session.answers];
       answers[session.currentIndex] = answerIndex;
-      commit({ ...current, activeSession: { ...session, answers } });
+      const questionId = session.questionIds[session.currentIndex];
+      const withAnswer: GameData = { ...current, activeSession: { ...session, answers } };
+      // Record the question's outcome in questionHistory (does NOT alter completed stats).
+      const next = recordDisplayedAnswerOutcome(withAnswer, questionId, answerIndex);
+      commit(next);
       return true;
     },
     [commit, ready],
@@ -111,7 +124,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
       return { completed: false, moved: false };
     }
     if (session.currentIndex < 4) {
-      commit({ ...current, activeSession: { ...session, currentIndex: session.currentIndex + 1 } });
+      const nextIndex = session.currentIndex + 1;
+      const nextQuestionId = session.questionIds[nextIndex];
+      const moved: GameData = {
+        ...current,
+        activeSession: { ...session, currentIndex: nextIndex },
+      };
+      // Track the newly displayed question as seen.
+      commit(markQuestionSeenData(moved, nextQuestionId));
       return { completed: false, moved: true };
     }
     const completed = completeSessionData(current, session);

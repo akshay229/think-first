@@ -1,11 +1,24 @@
 import {
-  QUESTION_BY_ID,
+  localQuestionProvider,
+  type QuestionProvider,
+} from "@/data/question-provider";
+import {
   QUESTION_CATEGORIES,
-  QUESTIONS,
   type PlayCategory,
   type Question,
   type QuestionCategory,
 } from "@/data/questions";
+import {
+  createEmptyQuestionHistory,
+  getNextSeenOrder,
+  recordQuestionOutcome,
+  recordQuestionSeen,
+  selectSessionQuestions,
+  type QuestionHistory,
+  type QuestionHistoryEntry,
+} from "@/lib/question-engine";
+
+export type { QuestionHistory, QuestionHistoryEntry };
 
 export type CategoryProgress = { answered: number; correct: number };
 export type UserSettings = { soundEnabled: boolean; vibrationEnabled: boolean };
@@ -50,9 +63,19 @@ export type GameData = {
   totalCorrect: number;
   categoryProgress: Record<QuestionCategory, CategoryProgress>;
   recentQuestionIds: string[];
+  questionHistory: QuestionHistory;
+  seenSequence: number;
   recentSessions: CompletedSession[];
   activeSession: ActiveSession | null;
   settings: UserSettings;
+};
+
+export type MakeSessionOptions = {
+  questionHistory?: QuestionHistory;
+  recentSessions?: readonly CompletedSession[];
+  totalCompletedGames?: number;
+  provider?: QuestionProvider;
+  count?: number;
 };
 
 function createEmptyCategoryProgress(): Record<QuestionCategory, CategoryProgress> {
@@ -72,6 +95,8 @@ export function createDefaultGameData(): GameData {
     totalCorrect: 0,
     categoryProgress: createEmptyCategoryProgress(),
     recentQuestionIds: [],
+    questionHistory: createEmptyQuestionHistory(),
+    seenSequence: 0,
     recentSessions: [],
     activeSession: null,
     settings: { soundEnabled: false, vibrationEnabled: false },
@@ -94,34 +119,42 @@ export function makeSession(
   recentQuestionIds: readonly string[],
   random: () => number = Math.random,
   now: number = Date.now(),
+  options: MakeSessionOptions = {},
 ): ActiveSession | null {
-  const eligible =
-    category === "Mixed Challenge"
-      ? QUESTIONS
-      : QUESTIONS.filter((question) => question.category === category);
-  const recent = new Set(recentQuestionIds);
-  const unseen = eligible.filter((question) => !recent.has(question.id));
-  const pool = unseen.length >= 5 ? unseen : eligible;
-  if (pool.length < 5) return null;
+  const provider = options.provider ?? localQuestionProvider;
+  const count = options.count ?? 5;
+  const history = options.questionHistory ?? createEmptyQuestionHistory();
+  const lastSessionQuestionIds = options.recentSessions?.[0]?.questionIds ?? [];
+  const totalCompletedGames = options.totalCompletedGames ?? options.recentSessions?.length ?? 0;
 
-  const shuffled = [...pool];
-  for (let index = shuffled.length - 1; index > 0; index -= 1) {
-    const target = Math.min(index, Math.max(0, Math.floor(random() * (index + 1))));
-    [shuffled[index], shuffled[target]] = [shuffled[target], shuffled[index]];
-  }
+  const selection = selectSessionQuestions({
+    category,
+    questions: provider.getQuestions(),
+    history,
+    recentQuestionIds,
+    lastSessionQuestionIds,
+    totalCompletedGames,
+    count,
+    random,
+  });
+
+  if (selection.questionIds.length < count) return null;
 
   return {
     id: generateSessionId(now, random),
     category,
-    questionIds: shuffled.slice(0, 5).map((question) => question.id),
-    answers: [null, null, null, null, null],
+    questionIds: selection.questionIds,
+    answers: Array(count).fill(null) as (number | null)[],
     currentIndex: 0,
   };
 }
 
-export function getSessionQuestions(session: Pick<ActiveSession, "questionIds">): Question[] {
+export function getSessionQuestions(
+  session: Pick<ActiveSession, "questionIds">,
+  provider: QuestionProvider = localQuestionProvider,
+): Question[] {
   return session.questionIds
-    .map((id) => QUESTION_BY_ID.get(id))
+    .map((id) => provider.getById(id))
     .filter((question): question is Question => question !== undefined);
 }
 
@@ -172,7 +205,9 @@ export function calendarDayDifference(previous: string, current: string): number
   return currentDay - previousDay;
 }
 
-export function sessionLocalDateKey(session: Pick<CompletedSession, "completedAt" | "completedDate">): string | null {
+export function sessionLocalDateKey(
+  session: Pick<CompletedSession, "completedAt" | "completedDate">,
+): string | null {
   if (session.completedDate && isValidDateKey(session.completedDate)) {
     return session.completedDate;
   }
@@ -246,6 +281,7 @@ export function getAccuracy(correct: number, answered: number): number {
 export function deriveProgressStats(
   sessions: readonly CompletedSession[],
   today: string = localDateKey(),
+  provider: QuestionProvider = localQuestionProvider,
 ): ProgressStats {
   const ordered = sortSessionsDescending(sessions);
   const categoryProgress = createEmptyCategoryProgress();
@@ -254,7 +290,7 @@ export function deriveProgressStats(
   let bestScore = 0;
 
   for (const session of ordered) {
-    const questions = getSessionQuestions(session);
+    const questions = getSessionQuestions(session, provider);
     if (questions.length !== 5 || session.answers.length !== 5) continue;
     const score = calculateScore(questions, session.answers);
     totalAnswered += 5;
@@ -315,13 +351,74 @@ export function formatActivityTime(isoString: string): string {
   }).format(date);
 }
 
+/**
+ * Records a displayed question as seen in local history (including during
+ * incomplete/abandoned games) without touching completed game statistics.
+ */
+export function markQuestionSeenData(
+  data: GameData,
+  questionId: string,
+  seenAt: string = new Date().toISOString(),
+  provider: QuestionProvider = localQuestionProvider,
+): GameData {
+  if (!provider.getById(questionId)) return data;
+  const nextOrder = getNextSeenOrder(data.questionHistory, data.seenSequence);
+  const questionHistory = recordQuestionSeen(data.questionHistory, questionId, seenAt, nextOrder);
+  const recentQuestionIds = data.recentQuestionIds.includes(questionId)
+    ? data.recentQuestionIds
+    : [...data.recentQuestionIds, questionId];
+
+  return {
+    ...data,
+    questionHistory,
+    seenSequence: nextOrder,
+    recentQuestionIds,
+  };
+}
+
+/**
+ * Records a question's answer outcome in local question history immediately
+ * without modifying completed game history or progress statistics.
+ */
+export function recordDisplayedAnswerOutcome(
+  data: GameData,
+  questionId: string,
+  answerIndex: number,
+  answeredAt: string = new Date().toISOString(),
+  provider: QuestionProvider = localQuestionProvider,
+): GameData {
+  const question = provider.getById(questionId);
+  if (!question) return data;
+  const isCorrect = answerIndex === question.answerIndex;
+  const nextOrder = getNextSeenOrder(data.questionHistory, data.seenSequence);
+  const questionHistory = recordQuestionOutcome(
+    data.questionHistory,
+    questionId,
+    isCorrect,
+    answeredAt,
+    nextOrder,
+    false,
+  );
+  const recentQuestionIds = data.recentQuestionIds.includes(questionId)
+    ? data.recentQuestionIds
+    : [...data.recentQuestionIds, questionId];
+
+  return {
+    ...data,
+    questionHistory,
+    seenSequence: nextOrder,
+    recentQuestionIds,
+  };
+}
+
 export function completeSessionData(
   data: GameData,
   session: ActiveSession,
   today = localDateKey(),
   completedAt = new Date().toISOString(),
+  provider: QuestionProvider = localQuestionProvider,
 ): GameData | null {
-  const questions = getSessionQuestions(session);
+  const questions = getSessionQuestions(session, provider);
   if (
     questions.length !== 5 ||
     session.answers.length !== 5 ||
@@ -348,13 +445,47 @@ export function completeSessionData(
     completedDate: today,
   };
 
+  // Ensure all 5 questions are recorded in questionHistory with final outcomes.
+  // If an outcome wasn't recorded interactively (e.g., direct completion in tests),
+  // record it now so exhaustion prioritization always knows which answers were missed.
+  let questionHistory = { ...data.questionHistory };
+  let seenSequence = data.seenSequence;
+  const isActiveLiveSession = data.activeSession?.id === session.id;
+
+  for (let i = 0; i < questions.length; i += 1) {
+    const question = questions[i];
+    const isCorrect = answers[i] === question.answerIndex;
+    const existing = questionHistory[question.id];
+    const alreadyRecordedInteractive =
+      isActiveLiveSession && existing !== undefined && existing.lastCorrect !== null;
+    if (!alreadyRecordedInteractive) {
+      seenSequence = getNextSeenOrder(questionHistory, seenSequence);
+      questionHistory = recordQuestionOutcome(
+        questionHistory,
+        question.id,
+        isCorrect,
+        completedAt,
+        seenSequence,
+        false,
+      );
+    } else if (existing.seenCount === 0) {
+      seenSequence = getNextSeenOrder(questionHistory, seenSequence);
+      questionHistory = recordQuestionSeen(questionHistory, question.id, completedAt, seenSequence);
+    }
+  }
+
+  const recentSet = new Set(data.recentQuestionIds);
+  for (const id of session.questionIds) recentSet.add(id);
+
   const recentSessions = sortSessionsDescending([completed, ...data.recentSessions]);
-  const stats = deriveProgressStats(recentSessions, today);
+  const stats = deriveProgressStats(recentSessions, today, provider);
 
   return {
     ...data,
     ...stats,
-    recentQuestionIds: [...data.recentQuestionIds, ...session.questionIds].slice(-100),
+    recentQuestionIds: Array.from(recentSet),
+    questionHistory,
+    seenSequence,
     recentSessions,
     activeSession: null,
   };
