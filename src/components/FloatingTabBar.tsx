@@ -8,7 +8,7 @@ const TABS: { path: TabRoute; title: string; Icon: typeof Gamepad2 }[] = [
   { path: "/settings", title: "Settings", Icon: Settings },
 ];
 
-export const TAB_BAR_CLEARANCE = 62 + 16 * 2;
+export const TAB_BAR_CLEARANCE = 62 + 16 * 2 + 48;
 
 export function FloatingTabBar({
   activePath,
@@ -21,13 +21,16 @@ export function FloatingTabBar({
     <>
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 bottom-0 h-[122px] bg-gradient-to-b from-transparent via-background/85 to-background"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-[calc(108px+env(safe-area-inset-bottom))] bg-gradient-to-t from-background via-background/85 to-transparent"
       />
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 flex justify-center px-5 pb-[env(safe-area-inset-bottom)]">
+      <nav
+        aria-label="Primary navigation"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-5 pb-[calc(16px+env(safe-area-inset-bottom))]"
+      >
         <div
           role="tablist"
           aria-label="Primary navigation"
-          className="pointer-events-auto flex h-[62px] items-center gap-0.5 rounded-full border border-white/10 bg-[#242426]/82 p-1 shadow-[0_8px_28px_rgba(0,0,0,0.45)] backdrop-blur-2xl backdrop-saturate-[1.8]"
+          className="pointer-events-auto flex h-[62px] items-center gap-0.5 rounded-full border border-white/10 bg-[#242426]/88 p-1 shadow-[0_8px_28px_rgba(0,0,0,0.45)] backdrop-blur-2xl backdrop-saturate-[1.8]"
         >
           {TABS.map(({ path, title, Icon }) => {
             const focused = activePath === path;
@@ -39,7 +42,7 @@ export function FloatingTabBar({
                 aria-selected={focused}
                 aria-label={title}
                 onClick={() => onSelect(path)}
-                className={`flex min-h-[44px] h-full min-w-[76px] flex-col items-center justify-center gap-0.5 rounded-full px-3.5 transition-colors ${
+                className={`flex h-full min-h-[44px] min-w-[76px] flex-col items-center justify-center gap-0.5 rounded-full px-3.5 transition-colors ${
                   focused
                     ? "bg-white/12 text-primary"
                     : "bg-transparent text-foreground hover:bg-white/6"
@@ -53,7 +56,7 @@ export function FloatingTabBar({
             );
           })}
         </div>
-      </div>
+      </nav>
     </>
   );
 }

@@ -60,7 +60,7 @@ export function PlayScreen({
   };
 
   return (
-    <main className="mx-auto w-full max-w-[700px] px-5 pt-4 pb-10">
+    <main className="mx-auto w-full max-w-[700px] px-5 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(40px+env(safe-area-inset-bottom))]">
       <div className="flex items-center justify-between">
         <button
           type="button"

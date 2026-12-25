@@ -1,6 +1,7 @@
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { QUESTION_CATEGORIES, type PlayCategory } from "@/data/questions";
-import { getAccuracy, getVisibleStreak } from "@/lib/game";
+import { formatActivityDate, formatActivityTime } from "@/lib/game";
 import { useGame } from "@/lib/game-context";
 
 const categoryDetails: Record<(typeof QUESTION_CATEGORIES)[number], string> = {
@@ -17,12 +18,15 @@ function formattedDate() {
   );
 }
 
-export function PlayHomeScreen({ onOpenPlay }: { onOpenPlay: () => void }) {
-  const { data, ready, saveError, startSession, retrySave } = useGame();
+export function PlayHomeScreen({
+  onOpenPlay,
+  onOpenSessionReview,
+}: {
+  onOpenPlay: () => void;
+  onOpenSessionReview: (sessionId: string) => void;
+}) {
+  const { data, stats, ready, saveError, startSession, retrySave } = useGame();
   const [selectedCategory, setSelectedCategory] = useState<PlayCategory>("Mixed Challenge");
-  const currentStreak = getVisibleStreak(data);
-  const accuracy = getAccuracy(data.totalCorrect, data.totalAnswered);
-  const recent = data.recentSessions[0];
 
   const startOrResume = () => {
     if (!ready) return;
@@ -40,7 +44,7 @@ export function PlayHomeScreen({ onOpenPlay }: { onOpenPlay: () => void }) {
   };
 
   return (
-    <main className="mx-auto w-full max-w-[700px] px-5 pt-5 pb-[114px]">
+    <main className="mx-auto w-full max-w-[700px] px-5 pt-[calc(20px+env(safe-area-inset-top))] pb-[calc(148px+env(safe-area-inset-bottom))]">
       <div className="flex items-center justify-between gap-4">
         <span className="text-[15px] font-semibold tracking-[1.4px] text-primary">THINK FIRST</span>
         <span className="text-[13px] text-muted-foreground">{formattedDate()}</span>
@@ -55,22 +59,30 @@ export function PlayHomeScreen({ onOpenPlay }: { onOpenPlay: () => void }) {
         </p>
       </section>
 
-      <section className="mt-7 flex gap-2">
-        <div className="flex min-h-[74px] flex-1 flex-col justify-center rounded-card bg-card px-3">
+      <section className="mt-7 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="flex min-h-[74px] flex-col justify-center rounded-card bg-card px-3">
           <div className="text-[22px] font-semibold leading-[26px] text-foreground">
-            {currentStreak}
+            {stats.currentStreak}
           </div>
-          <div className="mt-1 text-[13px] text-muted-foreground">day streak</div>
+          <div className="mt-1 text-[13px] text-muted-foreground">
+            {stats.currentStreak === 1 ? "day streak" : "day streak"}
+          </div>
         </div>
-        <div className="flex min-h-[74px] flex-1 flex-col justify-center rounded-card bg-card px-3">
+        <div className="flex min-h-[74px] flex-col justify-center rounded-card bg-card px-3">
           <div className="text-[22px] font-semibold leading-[26px] text-foreground">
-            {data.totalAnswered ? `${data.bestScore}/5` : "—"}
+            {stats.totalGames}
+          </div>
+          <div className="mt-1 text-[13px] text-muted-foreground">games played</div>
+        </div>
+        <div className="flex min-h-[74px] flex-col justify-center rounded-card bg-card px-3">
+          <div className="text-[22px] font-semibold leading-[26px] text-foreground">
+            {stats.totalGames > 0 ? `${stats.bestScore}/5` : "—"}
           </div>
           <div className="mt-1 text-[13px] text-muted-foreground">best score</div>
         </div>
-        <div className="flex min-h-[74px] flex-1 flex-col justify-center rounded-card bg-card px-3">
+        <div className="flex min-h-[74px] flex-col justify-center rounded-card bg-card px-3">
           <div className="text-[22px] font-semibold leading-[26px] text-foreground">
-            {data.totalAnswered ? `${accuracy}%` : "—"}
+            {stats.totalGames > 0 ? `${stats.accuracy}%` : "—"}
           </div>
           <div className="mt-1 text-[13px] text-muted-foreground">accuracy</div>
         </div>
@@ -134,22 +146,43 @@ export function PlayHomeScreen({ onOpenPlay }: { onOpenPlay: () => void }) {
       </section>
 
       <section className="mt-8 border-t border-border pt-5">
-        <h2 className="text-[15px] font-semibold text-foreground">Recent activity</h2>
-        {recent ? (
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <div className="text-[15px] text-foreground">{recent.category}</div>
-              <div className="mt-1 text-[13px] text-muted-foreground">
-                {new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(
-                  new Date(recent.completedAt),
-                )}
-              </div>
-            </div>
-            <span className="text-[17px] font-semibold text-primary">{recent.score}/5</span>
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="text-[15px] font-semibold text-foreground">Recent activity</h2>
+          {data.recentSessions.length > 0 ? (
+            <span className="text-[13px] text-muted-foreground">
+              {data.recentSessions.length} {data.recentSessions.length === 1 ? "game" : "games"}
+            </span>
+          ) : null}
+        </div>
+        {data.recentSessions.length > 0 ? (
+          <div className="mt-3 flex flex-col gap-2">
+            {data.recentSessions.map((session) => (
+              <button
+                key={session.id}
+                type="button"
+                onClick={() => onOpenSessionReview(session.id)}
+                aria-label={`View details for ${session.category}, scored ${session.score} out of 5 on ${formatActivityDate(session.completedAt)} at ${formatActivityTime(session.completedAt)}`}
+                className="flex min-h-[60px] w-full items-center justify-between gap-3 rounded-control border border-border bg-card px-4 py-3 text-left transition-colors hover:bg-secondary/50 active:opacity-80"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[15px] font-medium text-foreground">
+                    {session.category}
+                  </div>
+                  <div className="mt-1 text-[13px] text-muted-foreground">
+                    {formatActivityDate(session.completedAt)} ·{" "}
+                    {formatActivityTime(session.completedAt)}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span className="text-[17px] font-semibold text-primary">{session.score}/5</span>
+                  <ChevronRight size={18} className="text-muted-foreground" aria-hidden="true" />
+                </div>
+              </button>
+            ))}
           </div>
         ) : (
           <p className="mt-2 text-[14px] leading-[20px] text-muted-foreground">
-            Your first completed challenge will appear here.
+            Your completed challenges will appear here.
           </p>
         )}
       </section>

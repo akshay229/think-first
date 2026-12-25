@@ -12,8 +12,10 @@ import { type PlayCategory } from "@/data/questions";
 import {
   completeSessionData,
   createDefaultGameData,
+  deriveProgressStats,
   makeSession,
   type GameData,
+  type ProgressStats,
   type UserSettings,
 } from "@/lib/game";
 import { loadGameData, saveGameData } from "@/lib/storage";
@@ -22,6 +24,7 @@ type AdvanceResult = { completed: false; moved: boolean } | { completed: true; s
 
 type GameContextValue = {
   data: GameData;
+  stats: ProgressStats;
   ready: boolean;
   saveError: boolean;
   startSession: (category: PlayCategory) => boolean;
@@ -113,7 +116,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }
     const completed = completeSessionData(current, session);
     if (!completed) return { completed: false, moved: false };
-    const score = completed.recentSessions[0]?.score ?? 0;
+    const saved = completed.recentSessions.find((item) => item.id === session.id);
+    const score = saved?.score ?? 0;
     commit(completed);
     return { completed: true, score };
   }, [commit]);
@@ -133,9 +137,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const retrySave = useCallback(() => commit(dataRef.current), [commit]);
 
+  const stats = useMemo(() => deriveProgressStats(data.recentSessions), [data.recentSessions]);
+
   const value = useMemo(
     () => ({
       data,
+      stats,
       ready,
       saveError,
       startSession,
@@ -147,6 +154,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }),
     [
       data,
+      stats,
       ready,
       saveError,
       startSession,

@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { QUESTION_BY_ID } from "@/data/questions";
-import { getAccuracy } from "@/lib/game";
+import { formatActivityDate, formatActivityTime, getAccuracy } from "@/lib/game";
 import { useGame } from "@/lib/game-context";
 
 function encouragement(score: number): string {
@@ -37,7 +37,7 @@ export function ResultsScreen({
   }, [ready, result, onBackHome]);
 
   if (!result || questions.length !== 5) {
-    return <div className="min-h-screen bg-background" />;
+    return <div className="min-h-dvh bg-background" />;
   }
 
   const handlePlayAgain = () => {
@@ -45,7 +45,7 @@ export function ResultsScreen({
   };
 
   return (
-    <main className="mx-auto w-full max-w-[680px] px-[22px] pt-[30px] pb-10">
+    <main className="mx-auto w-full max-w-[680px] px-[22px] pt-[calc(30px+env(safe-area-inset-top))] pb-[calc(40px+env(safe-area-inset-bottom))]">
       <div className="text-[13px] font-semibold tracking-[1.4px] text-primary">
         CHALLENGE COMPLETE
       </div>
@@ -71,7 +71,9 @@ export function ResultsScreen({
           <div className="text-[17px] font-semibold leading-[22px] text-foreground">
             {result.category}
           </div>
-          <div className="mt-1 text-[13px] text-muted-foreground">five questions, completed</div>
+          <div className="mt-1 text-[13px] text-muted-foreground">
+            {formatActivityDate(result.completedAt)} · {formatActivityTime(result.completedAt)}
+          </div>
         </div>
       </div>
 

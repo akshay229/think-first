@@ -8,16 +8,21 @@ import { ResultsScreen } from "@/screens/ResultsScreen";
 import { ReviewScreen } from "@/screens/ReviewScreen";
 import { SettingsScreen } from "@/screens/SettingsScreen";
 
+type ReviewOrigin = "home" | "results";
+
 type LocationState = {
   pathname: string;
   sessionId: string;
+  from: ReviewOrigin;
 };
 
 function readLocation(): LocationState {
   const params = new URLSearchParams(window.location.search);
+  const fromParam = params.get("from");
   return {
     pathname: window.location.pathname || "/",
     sessionId: params.get("sessionId") ?? "",
+    from: fromParam === "results" ? "results" : "home",
   };
 }
 
@@ -48,15 +53,22 @@ function RouterView() {
     (sessionId: string) => navigate(`/results?sessionId=${encodeURIComponent(sessionId)}`, true),
     [navigate],
   );
-  const goReview = useCallback(
-    (sessionId: string) => navigate(`/review?sessionId=${encodeURIComponent(sessionId)}`, false),
+  const goReviewFromResults = useCallback(
+    (sessionId: string) =>
+      navigate(`/review?sessionId=${encodeURIComponent(sessionId)}&from=results`, false),
+    [navigate],
+  );
+  const goReviewFromHome = useCallback(
+    (sessionId: string) =>
+      navigate(`/review?sessionId=${encodeURIComponent(sessionId)}&from=home`, false),
     [navigate],
   );
 
-  const isTabRoute = loc.pathname === "/" || loc.pathname === "/progress" || loc.pathname === "/settings";
+  const isTabRoute =
+    loc.pathname === "/" || loc.pathname === "/progress" || loc.pathname === "/settings";
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-dvh overflow-x-hidden bg-background text-foreground">
       {loc.pathname === "/play" ? (
         <PlayScreen
           onLeave={() => navigate("/", false)}
@@ -66,14 +78,19 @@ function RouterView() {
       ) : loc.pathname === "/results" ? (
         <ResultsScreen
           sessionId={loc.sessionId}
-          onReview={goReview}
+          onReview={goReviewFromResults}
           onPlayAgain={goPlayReplace}
           onBackHome={goHome}
         />
       ) : loc.pathname === "/review" ? (
         <ReviewScreen
           sessionId={loc.sessionId}
-          onBackToScore={(id) => navigate(`/results?sessionId=${encodeURIComponent(id)}`, true)}
+          backLabel={loc.from === "results" ? "Back to score" : "Back"}
+          onBack={() =>
+            loc.from === "results"
+              ? navigate(`/results?sessionId=${encodeURIComponent(loc.sessionId)}`, true)
+              : navigate("/", false)
+          }
           onBackHome={goHome}
         />
       ) : loc.pathname === "/progress" ? (
@@ -81,12 +98,16 @@ function RouterView() {
       ) : loc.pathname === "/settings" ? (
         <SettingsScreen />
       ) : (
-        <PlayHomeScreen onOpenPlay={goPlay} />
+        <PlayHomeScreen onOpenPlay={goPlay} onOpenSessionReview={goReviewFromHome} />
       )}
 
       {isTabRoute ? (
         <FloatingTabBar
-          activePath={(loc.pathname === "/progress" || loc.pathname === "/settings" ? loc.pathname : "/") as TabRoute}
+          activePath={
+            (loc.pathname === "/progress" || loc.pathname === "/settings"
+              ? loc.pathname
+              : "/") as TabRoute
+          }
           onSelect={goTab}
         />
       ) : null}
