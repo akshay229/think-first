@@ -1,9 +1,15 @@
+import { CompletedHistoryList } from "@/components/CompletedHistoryList";
 import { QUESTION_CATEGORIES } from "@/data/questions";
-import { getAccuracy } from "@/lib/game";
+import { getAccuracy, getRecentCompletedSessions } from "@/lib/game";
 import { useGame } from "@/lib/game-context";
 
-export function ProgressScreen() {
-  const { stats } = useGame();
+export function ProgressScreen({
+  onOpenSessionReview,
+}: {
+  onOpenSessionReview: (sessionId: string) => void;
+}) {
+  const { data, stats } = useGame();
+  const fullHistory = getRecentCompletedSessions(data.recentSessions);
 
   return (
     <main className="mx-auto w-full max-w-[700px] px-5 pt-[calc(20px+env(safe-area-inset-top))] pb-[calc(148px+env(safe-area-inset-bottom))]">
@@ -100,11 +106,28 @@ export function ProgressScreen() {
         </div>
       </section>
 
-      {stats.totalGames === 0 ? (
-        <p className="mt-6 text-[14px] leading-[20px] text-muted-foreground">
-          Your statistics will appear here after your first completed challenge.
-        </p>
-      ) : null}
+      <section className="mt-8 border-t border-border pt-6">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="text-[17px] font-semibold text-foreground">Completed history</h2>
+          {fullHistory.length > 0 ? (
+            <span className="text-[13px] text-muted-foreground">
+              {fullHistory.length} {fullHistory.length === 1 ? "game" : "games"}
+            </span>
+          ) : null}
+        </div>
+        {fullHistory.length > 0 ? (
+          <div className="mt-3">
+            <CompletedHistoryList
+              sessions={fullHistory}
+              onSelectSession={onOpenSessionReview}
+            />
+          </div>
+        ) : (
+          <p className="mt-2 text-[14px] leading-[20px] text-muted-foreground">
+            Your completed challenges will appear here after your first finished round.
+          </p>
+        )}
+      </section>
     </main>
   );
 }

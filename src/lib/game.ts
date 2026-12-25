@@ -64,6 +64,15 @@ export type CompletedSession = {
   optionOrders?: OptionOrder[];
 };
 
+export const HOME_RECENT_ACTIVITY_LIMIT = 5;
+
+export function getChallengeLengthLabel(count: number): string {
+  if (isChallengeLength(count)) {
+    return CHALLENGE_LENGTH_META[count].label;
+  }
+  return "Quick";
+}
+
 export function getSessionQuestionCount(
   session:
     | Pick<ActiveSession, "questionIds" | "questionCount">
@@ -73,6 +82,14 @@ export function getSessionQuestionCount(
     return session.questionCount;
   }
   return session.questionIds.length;
+}
+
+export function getRecentCompletedSessions(
+  sessions: readonly CompletedSession[],
+  limit?: number,
+): CompletedSession[] {
+  const ordered = sortSessionsDescending(sessions);
+  return limit !== undefined ? ordered.slice(0, Math.max(0, limit)) : ordered;
 }
 
 export type ProgressStats = {

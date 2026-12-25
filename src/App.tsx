@@ -9,7 +9,7 @@ import { ResultsScreen } from "@/screens/ResultsScreen";
 import { ReviewScreen } from "@/screens/ReviewScreen";
 import { SettingsScreen } from "@/screens/SettingsScreen";
 
-type ReviewOrigin = "home" | "results";
+type ReviewOrigin = "home" | "results" | "progress";
 
 type LocationState = {
   pathname: string;
@@ -20,10 +20,12 @@ type LocationState = {
 function readLocation(): LocationState {
   const params = new URLSearchParams(window.location.search);
   const fromParam = params.get("from");
+  const from: ReviewOrigin =
+    fromParam === "results" ? "results" : fromParam === "progress" ? "progress" : "home";
   return {
     pathname: window.location.pathname || "/",
     sessionId: params.get("sessionId") ?? "",
-    from: fromParam === "results" ? "results" : "home",
+    from,
   };
 }
 
@@ -70,6 +72,12 @@ function RouterView({
       navigate(`/review?sessionId=${encodeURIComponent(sessionId)}&from=home`, false),
     [navigate],
   );
+  const goReviewFromProgress = useCallback(
+    (sessionId: string) =>
+      navigate(`/review?sessionId=${encodeURIComponent(sessionId)}&from=progress`, false),
+    [navigate],
+  );
+  const goProgress = useCallback(() => navigate("/progress", false), [navigate]);
 
   const isTabRoute =
     loc.pathname === "/" || loc.pathname === "/progress" || loc.pathname === "/settings";
@@ -92,23 +100,35 @@ function RouterView({
       ) : loc.pathname === "/review" ? (
         <ReviewScreen
           sessionId={loc.sessionId}
-          backLabel={loc.from === "results" ? "Back to score" : "Back"}
+          backLabel={
+            loc.from === "results"
+              ? "Back to score"
+              : loc.from === "progress"
+                ? "Back to progress"
+                : "Back"
+          }
           onBack={() =>
             loc.from === "results"
               ? navigate(`/results?sessionId=${encodeURIComponent(loc.sessionId)}`, true)
-              : navigate("/", false)
+              : loc.from === "progress"
+                ? navigate("/progress", false)
+                : navigate("/", false)
           }
           onBackHome={goHome}
         />
       ) : loc.pathname === "/progress" ? (
-        <ProgressScreen />
+        <ProgressScreen onOpenSessionReview={goReviewFromProgress} />
       ) : loc.pathname === "/settings" ? (
         <SettingsScreen
           themePreference={themePreference}
           onChangeTheme={onChangeTheme}
         />
       ) : (
-        <PlayHomeScreen onOpenPlay={goPlay} onOpenSessionReview={goReviewFromHome} />
+        <PlayHomeScreen
+          onOpenPlay={goPlay}
+          onOpenSessionReview={goReviewFromHome}
+          onOpenProgress={goProgress}
+        />
       )}
 
       {isTabRoute ? (

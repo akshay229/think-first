@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { QuitChallengeDialog } from "@/components/QuitChallengeDialog";
 import { QUESTION_BY_ID } from "@/data/questions";
 import { playAnswerCue, triggerVibration } from "@/lib/feedback";
 import { getOrderedOptions, isChallengeLength } from "@/lib/game";
@@ -31,8 +32,6 @@ export function PlayScreen({
   const locked = useRef(false);
   const [showQuitDialog, setShowQuitDialog] = useState(false);
   const leaveButtonRef = useRef<HTMLButtonElement | null>(null);
-  const continueButtonRef = useRef<HTMLButtonElement | null>(null);
-  const quitButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (ready && !session) onMissingSession();
@@ -41,35 +40,6 @@ export function PlayScreen({
   useEffect(() => {
     locked.current = selectedAnswer !== null;
   }, [selectedAnswer]);
-
-  useEffect(() => {
-    if (!showQuitDialog) return;
-    continueButtonRef.current?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setShowQuitDialog(false);
-        leaveButtonRef.current?.focus();
-      } else if (event.key === "Tab") {
-        const focusable = [continueButtonRef.current, quitButtonRef.current].filter(
-          (el): el is HTMLButtonElement => el !== null,
-        );
-        if (focusable.length < 2) return;
-        const active = document.activeElement;
-        if (event.shiftKey && active === focusable[0]) {
-          event.preventDefault();
-          focusable[1].focus();
-        } else if (!event.shiftKey && active === focusable[1]) {
-          event.preventDefault();
-          focusable[0].focus();
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [showQuitDialog]);
 
   if (!ready || !session || !question || !isChallengeLength(totalQuestions)) {
     return <div className="min-h-screen bg-background" />;
@@ -94,11 +64,6 @@ export function PlayScreen({
     if (result.completed) {
       onComplete(session.id);
     }
-  };
-
-  const handleCloseQuitDialog = () => {
-    setShowQuitDialog(false);
-    leaveButtonRef.current?.focus();
   };
 
   const handleConfirmQuit = () => {
@@ -265,54 +230,15 @@ export function PlayScreen({
         </button>
       ) : null}
 
-      {showQuitDialog ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-5"
-          onClick={handleCloseQuitDialog}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="quit-dialog-title"
-            aria-describedby="quit-dialog-description"
-            onClick={(event) => event.stopPropagation()}
-            className="w-full max-w-[400px] rounded-card border border-border bg-card p-6 shadow-lg"
-          >
-            <h2 id="quit-dialog-title" className="text-[20px] font-semibold text-foreground">
-              Quit this challenge?
-            </h2>
-            <p className="mt-2 text-[15px] font-medium text-primary">
-              Question {session.currentIndex + 1} of {totalQuestions}
-            </p>
-            <p
-              id="quit-dialog-description"
-              className="mt-2 text-[14px] leading-[21px] text-muted-foreground"
-            >
-              Quitting clears this active challenge and your partial score. It will not count as
-              completed or update your stats, accuracy, best score, or streak. Questions you have
-              already seen stay in your question history.
-            </p>
-            <div className="mt-6 flex flex-col gap-2.5">
-              <button
-                ref={continueButtonRef}
-                type="button"
-                onClick={handleCloseQuitDialog}
-                className="flex min-h-[50px] w-full items-center justify-center rounded-control bg-primary px-4 text-[15px] font-semibold text-primary-foreground transition-opacity active:opacity-80"
-              >
-                Continue Challenge
-              </button>
-              <button
-                ref={quitButtonRef}
-                type="button"
-                onClick={handleConfirmQuit}
-                className="flex min-h-[48px] w-full items-center justify-center rounded-control border border-destructive/40 bg-transparent px-4 text-[15px] font-semibold text-destructive transition-colors hover:bg-destructive/10 active:opacity-80"
-              >
-                Quit Challenge
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <QuitChallengeDialog
+        open={showQuitDialog}
+        currentQuestion={session.currentIndex + 1}
+        totalQuestions={totalQuestions}
+        category={session.category}
+        triggerRef={leaveButtonRef}
+        onContinue={() => setShowQuitDialog(false)}
+        onConfirmQuit={handleConfirmQuit}
+      />
     </main>
   );
 }
