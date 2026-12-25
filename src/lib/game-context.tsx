@@ -33,6 +33,7 @@ type GameContextValue = {
   answerQuestion: (answerIndex: number) => boolean;
   advanceQuestion: () => AdvanceResult;
   updateSettings: (settings: Partial<UserSettings>) => void;
+  importProgressData: (next: GameData) => void;
   resetProgress: () => void;
   retrySave: () => void;
 };
@@ -150,6 +151,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [commit],
   );
 
+  const importProgressData = useCallback(
+    (next: GameData) => {
+      commit(next);
+    },
+    [commit],
+  );
+
   const resetProgress = useCallback(() => {
     const current = dataRef.current;
     commit({ ...createDefaultGameData(), settings: current.settings });
@@ -169,6 +177,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       answerQuestion,
       advanceQuestion,
       updateSettings,
+      importProgressData,
       resetProgress,
       retrySave,
     }),
@@ -181,6 +190,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       answerQuestion,
       advanceQuestion,
       updateSettings,
+      importProgressData,
       resetProgress,
       retrySave,
     ],

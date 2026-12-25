@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { QUESTION_CATEGORIES, type PlayCategory } from "@/data/questions";
+import { ShareButton } from "@/components/ShareButton";
 import { formatActivityDate, formatActivityTime } from "@/lib/game";
 import { useGame } from "@/lib/game-context";
 
@@ -144,6 +145,8 @@ export function PlayHomeScreen({
           </p>
         ) : null}
       </section>
+
+      <ShareButton className="mt-5" variant="card" />
 
       <section className="mt-8 border-t border-border pt-5">
         <div className="flex items-baseline justify-between gap-3">

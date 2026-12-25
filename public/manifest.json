@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Think First",
   "short_name": "Think First",
-  "description": "Think for yourself. A small daily offline challenge for science, logic, and better questions.",
+  "description": "Think for yourself. A small daily challenge for science, logic, and better questions.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -10,10 +10,22 @@
   "background_color": "#08131d",
   "icons": [
     {
-      "src": "/icon.png",
-      "sizes": "1024x1024",
+      "src": "/icon-192.png",
+      "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

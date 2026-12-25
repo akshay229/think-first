@@ -30,7 +30,7 @@ export function FloatingTabBar({
         <div
           role="tablist"
           aria-label="Primary navigation"
-          className="pointer-events-auto flex h-[62px] items-center gap-0.5 rounded-full border border-white/10 bg-[#242426]/88 p-1 shadow-[0_8px_28px_rgba(0,0,0,0.45)] backdrop-blur-2xl backdrop-saturate-[1.8]"
+          className="pointer-events-auto flex h-[62px] items-center gap-0.5 rounded-full border border-border/80 bg-card/90 p-1 shadow-[0_8px_28px_rgba(0,0,0,0.22)] backdrop-blur-2xl backdrop-saturate-[1.8]"
         >
           {TABS.map(({ path, title, Icon }) => {
             const focused = activePath === path;
@@ -44,8 +44,8 @@ export function FloatingTabBar({
                 onClick={() => onSelect(path)}
                 className={`flex h-full min-h-[44px] min-w-[76px] flex-col items-center justify-center gap-0.5 rounded-full px-3.5 transition-colors ${
                   focused
-                    ? "bg-white/12 text-primary"
-                    : "bg-transparent text-foreground hover:bg-white/6"
+                    ? "bg-secondary text-primary"
+                    : "bg-transparent text-foreground/85 hover:bg-secondary/60 hover:text-foreground"
                 }`}
               >
                 <Icon size={22} strokeWidth={2} />

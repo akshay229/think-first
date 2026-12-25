@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { FloatingTabBar, type TabRoute } from "@/components/FloatingTabBar";
 import { GameProvider } from "@/lib/game-context";
+import { useThemePreference } from "@/lib/theme";
 import { PlayHomeScreen } from "@/screens/PlayHomeScreen";
 import { PlayScreen } from "@/screens/PlayScreen";
 import { ProgressScreen } from "@/screens/ProgressScreen";
@@ -26,7 +27,13 @@ function readLocation(): LocationState {
   };
 }
 
-function RouterView() {
+function RouterView({
+  themePreference,
+  onChangeTheme,
+}: {
+  themePreference: ReturnType<typeof useThemePreference>["preference"];
+  onChangeTheme: ReturnType<typeof useThemePreference>["setPreference"];
+}) {
   const [loc, setLoc] = useState<LocationState>(readLocation);
 
   useEffect(() => {
@@ -96,7 +103,10 @@ function RouterView() {
       ) : loc.pathname === "/progress" ? (
         <ProgressScreen />
       ) : loc.pathname === "/settings" ? (
-        <SettingsScreen />
+        <SettingsScreen
+          themePreference={themePreference}
+          onChangeTheme={onChangeTheme}
+        />
       ) : (
         <PlayHomeScreen onOpenPlay={goPlay} onOpenSessionReview={goReviewFromHome} />
       )}
@@ -116,9 +126,10 @@ function RouterView() {
 }
 
 export default function App() {
+  const { preference, setPreference } = useThemePreference();
   return (
     <GameProvider>
-      <RouterView />
+      <RouterView themePreference={preference} onChangeTheme={setPreference} />
     </GameProvider>
   );
 }
