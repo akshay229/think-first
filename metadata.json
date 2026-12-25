@@ -1,5 +1,8 @@
 {
   "name": "Think First",
   "description": "Think for yourself. A small daily offline challenge for science, logic, and better questions.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
