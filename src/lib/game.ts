@@ -25,9 +25,27 @@ export type UserSettings = { soundEnabled: boolean; vibrationEnabled: boolean };
 
 export type OptionOrder = [number, number, number, number];
 
+export const CHALLENGE_LENGTHS = [5, 10, 20] as const;
+export type ChallengeLength = (typeof CHALLENGE_LENGTHS)[number];
+export const DEFAULT_CHALLENGE_LENGTH: ChallengeLength = 5;
+
+export const CHALLENGE_LENGTH_META: Record<
+  ChallengeLength,
+  { label: string; estimate: string }
+> = {
+  5: { label: "Quick", estimate: "Est. 2–3 min" },
+  10: { label: "Standard", estimate: "Est. 4–6 min" },
+  20: { label: "Deep Think", estimate: "Est. 8–12 min" },
+};
+
+export function isChallengeLength(value: unknown): value is ChallengeLength {
+  return value === 5 || value === 10 || value === 20;
+}
+
 export type ActiveSession = {
   id: string;
   category: PlayCategory;
+  questionCount?: ChallengeLength;
   questionIds: string[];
   answers: (number | null)[];
   currentIndex: number;
@@ -37,6 +55,7 @@ export type ActiveSession = {
 export type CompletedSession = {
   id: string;
   category: PlayCategory;
+  questionCount?: ChallengeLength;
   questionIds: string[];
   answers: number[];
   score: number;
@@ -45,12 +64,24 @@ export type CompletedSession = {
   optionOrders?: OptionOrder[];
 };
 
+export function getSessionQuestionCount(
+  session:
+    | Pick<ActiveSession, "questionIds" | "questionCount">
+    | Pick<CompletedSession, "questionIds" | "questionCount">,
+): number {
+  if (isChallengeLength(session.questionCount) && session.questionCount === session.questionIds.length) {
+    return session.questionCount;
+  }
+  return session.questionIds.length;
+}
+
 export type ProgressStats = {
   totalGames: number;
   totalAnswered: number;
   totalCorrect: number;
   accuracy: number;
   bestScore: number;
+  bestScoreTotal: number;
   currentStreak: number;
   longestStreak: number;
   lastPlayedDate: string | null;
@@ -62,6 +93,7 @@ export type GameData = {
   longestStreak: number;
   lastPlayedDate: string | null;
   bestScore: number;
+  bestScoreTotal: number;
   totalGames: number;
   totalAnswered: number;
   totalCorrect: number;
@@ -94,6 +126,7 @@ export function createDefaultGameData(): GameData {
     longestStreak: 0,
     lastPlayedDate: null,
     bestScore: 0,
+    bestScoreTotal: DEFAULT_CHALLENGE_LENGTH,
     totalGames: 0,
     totalAnswered: 0,
     totalCorrect: 0,
@@ -202,6 +235,7 @@ export function makeSession(
   return {
     id: generateSessionId(now, random),
     category,
+    questionCount: isChallengeLength(count) ? count : DEFAULT_CHALLENGE_LENGTH,
     questionIds: selection.questionIds,
     answers: Array(count).fill(null) as (number | null)[],
     currentIndex: 0,
@@ -348,14 +382,22 @@ export function deriveProgressStats(
   let totalAnswered = 0;
   let totalCorrect = 0;
   let bestScore = 0;
+  let bestScoreTotal = DEFAULT_CHALLENGE_LENGTH;
+  let bestRatio = -1;
 
   for (const session of ordered) {
     const questions = getSessionQuestions(session, provider);
-    if (questions.length !== 5 || session.answers.length !== 5) continue;
+    const total = questions.length;
+    if (!isChallengeLength(total) || session.answers.length !== total) continue;
     const score = calculateScore(questions, session.answers);
-    totalAnswered += 5;
+    totalAnswered += total;
     totalCorrect += score;
-    if (score > bestScore) bestScore = score;
+    const ratio = score / total;
+    if (ratio > bestRatio || (ratio === bestRatio && total > bestScoreTotal)) {
+      bestRatio = ratio;
+      bestScore = score;
+      bestScoreTotal = total;
+    }
 
     for (let i = 0; i < questions.length; i += 1) {
       const question = questions[i];
@@ -375,6 +417,7 @@ export function deriveProgressStats(
     totalCorrect,
     accuracy: getAccuracy(totalCorrect, totalAnswered),
     bestScore,
+    bestScoreTotal,
     currentStreak,
     longestStreak,
     lastPlayedDate,
@@ -471,6 +514,19 @@ export function recordDisplayedAnswerOutcome(
   };
 }
 
+/**
+ * Intentionally quits the active challenge without counting it as completed or
+ * modifying stats, accuracy, best score, or streaks. Questions already seen stay
+ * recorded in questionHistory so quitting cannot bypass no-repeat selection.
+ */
+export function quitSessionData(data: GameData): GameData {
+  if (!data.activeSession) return data;
+  return {
+    ...data,
+    activeSession: null,
+  };
+}
+
 export function completeSessionData(
   data: GameData,
   session: ActiveSession,
@@ -479,9 +535,10 @@ export function completeSessionData(
   provider: QuestionProvider = localQuestionProvider,
 ): GameData | null {
   const questions = getSessionQuestions(session, provider);
+  const total = questions.length;
   if (
-    questions.length !== 5 ||
-    session.answers.length !== 5 ||
+    !isChallengeLength(total) ||
+    session.answers.length !== total ||
     session.answers.some((answer) => answer === null)
   ) {
     return null;
@@ -498,12 +555,13 @@ export function completeSessionData(
   const completed: CompletedSession = {
     id: session.id,
     category: session.category,
+    questionCount: total,
     questionIds: [...session.questionIds],
     answers,
     score,
     completedAt,
     completedDate: today,
-    ...(isValidOptionOrders(session.optionOrders, 5)
+    ...(isValidOptionOrders(session.optionOrders, total)
       ? { optionOrders: session.optionOrders.map((order) => [...order] as OptionOrder) }
       : {}),
   };

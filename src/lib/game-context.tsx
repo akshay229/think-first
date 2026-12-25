@@ -12,10 +12,13 @@ import { type PlayCategory } from "@/data/questions";
 import {
   completeSessionData,
   createDefaultGameData,
+  DEFAULT_CHALLENGE_LENGTH,
   deriveProgressStats,
   makeSession,
   markQuestionSeenData,
+  quitSessionData,
   recordDisplayedAnswerOutcome,
+  type ChallengeLength,
   type GameData,
   type ProgressStats,
   type UserSettings,
@@ -29,9 +32,10 @@ type GameContextValue = {
   stats: ProgressStats;
   ready: boolean;
   saveError: boolean;
-  startSession: (category: PlayCategory) => boolean;
+  startSession: (category: PlayCategory, count?: ChallengeLength) => boolean;
   answerQuestion: (answerIndex: number) => boolean;
   advanceQuestion: () => AdvanceResult;
+  quitSession: () => void;
   updateSettings: (settings: Partial<UserSettings>) => void;
   importProgressData: (next: GameData) => void;
   resetProgress: () => void;
@@ -80,16 +84,17 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const startSession = useCallback(
-    (category: PlayCategory) => {
+    (category: PlayCategory, count: ChallengeLength = DEFAULT_CHALLENGE_LENGTH) => {
       const current = dataRef.current;
       if (!ready || current.activeSession) return false;
       const session = makeSession(category, current.recentQuestionIds, Math.random, Date.now(), {
         questionHistory: current.questionHistory,
         recentSessions: current.recentSessions,
         totalCompletedGames: current.totalGames,
+        count,
       });
       if (!session) return false;
-      // Record the first displayed question as seen immediately so abandoned games track it.
+      // Record the first displayed question as seen immediately so abandoned/quit games track it.
       const withActive: GameData = { ...current, activeSession: session };
       const next = markQuestionSeenData(withActive, session.questionIds[0]);
       commit(next);
@@ -124,7 +129,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     if (!session || session.answers[session.currentIndex] === null) {
       return { completed: false, moved: false };
     }
-    if (session.currentIndex < 4) {
+    if (session.currentIndex < session.questionIds.length - 1) {
       const nextIndex = session.currentIndex + 1;
       const nextQuestionId = session.questionIds[nextIndex];
       const moved: GameData = {
@@ -141,6 +146,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const score = saved?.score ?? 0;
     commit(completed);
     return { completed: true, score };
+  }, [commit]);
+
+  const quitSession = useCallback(() => {
+    const current = dataRef.current;
+    if (!current.activeSession) return;
+    commit(quitSessionData(current));
   }, [commit]);
 
   const updateSettings = useCallback(
@@ -176,6 +187,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       startSession,
       answerQuestion,
       advanceQuestion,
+      quitSession,
       updateSettings,
       importProgressData,
       resetProgress,
@@ -189,6 +201,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       startSession,
       answerQuestion,
       advanceQuestion,
+      quitSession,
       updateSettings,
       importProgressData,
       resetProgress,

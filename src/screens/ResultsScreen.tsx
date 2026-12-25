@@ -1,11 +1,17 @@
 import { useEffect, useMemo } from "react";
 import { QUESTION_BY_ID } from "@/data/questions";
-import { formatActivityDate, formatActivityTime, getAccuracy } from "@/lib/game";
+import {
+  formatActivityDate,
+  formatActivityTime,
+  getAccuracy,
+  isChallengeLength,
+  type ChallengeLength,
+} from "@/lib/game";
 import { useGame } from "@/lib/game-context";
 
-function encouragement(score: number): string {
-  if (score === 5) return "A clear run. Keep asking good questions.";
-  if (score >= 3) return "A thoughtful round. Every answer gave you something to test.";
+function encouragement(accuracy: number): string {
+  if (accuracy === 100) return "A clear run. Keep asking good questions.";
+  if (accuracy >= 60) return "A thoughtful round. Every answer gave you something to test.";
   return "Curiosity counts. Take a look at the reasoning behind each answer.";
 }
 
@@ -29,19 +35,20 @@ export function ResultsScreen({
         .filter((item): item is NonNullable<typeof item> => item !== undefined) ?? [],
     [result],
   );
+  const total = questions.length;
   const score = result?.score ?? 0;
-  const accuracy = getAccuracy(score, 5);
+  const accuracy = getAccuracy(score, total);
 
   useEffect(() => {
     if (ready && !result) onBackHome();
   }, [ready, result, onBackHome]);
 
-  if (!result || questions.length !== 5) {
+  if (!result || !isChallengeLength(total)) {
     return <div className="min-h-dvh bg-background" />;
   }
 
   const handlePlayAgain = () => {
-    if (startSession(result.category)) onPlayAgain();
+    if (startSession(result.category, total as ChallengeLength)) onPlayAgain();
   };
 
   return (
@@ -55,9 +62,9 @@ export function ResultsScreen({
 
       <div className="mt-7 flex items-end gap-3">
         <span className="text-[62px] font-bold leading-[70px] text-primary">{score}</span>
-        <span className="mb-2 text-[23px] font-medium text-muted-foreground">/ 5</span>
+        <span className="mb-2 text-[23px] font-medium text-muted-foreground">/ {total}</span>
       </div>
-      <p className="mt-1 text-[17px] leading-[24px] text-foreground">{encouragement(score)}</p>
+      <p className="mt-1 text-[17px] leading-[24px] text-foreground">{encouragement(accuracy)}</p>
 
       <div className="mt-6 flex items-stretch gap-2 rounded-card bg-card p-4">
         <div className="flex-1">

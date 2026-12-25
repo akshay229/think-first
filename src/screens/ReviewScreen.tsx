@@ -1,6 +1,12 @@
 import { useEffect, useMemo } from "react";
 import { QUESTION_BY_ID } from "@/data/questions";
-import { formatActivityDate, formatActivityTime, getAccuracy, getOrderedOptions } from "@/lib/game";
+import {
+  formatActivityDate,
+  formatActivityTime,
+  getAccuracy,
+  getOrderedOptions,
+  isChallengeLength,
+} from "@/lib/game";
 import { useGame } from "@/lib/game-context";
 
 const letters = ["A", "B", "C", "D"];
@@ -25,16 +31,17 @@ export function ReviewScreen({
         .filter((item): item is NonNullable<typeof item> => item !== undefined) ?? [],
     [session],
   );
+  const total = questions.length;
 
   useEffect(() => {
     if (ready && !session) onBackHome();
   }, [ready, session, onBackHome]);
 
-  if (!session || questions.length !== 5) {
+  if (!session || !isChallengeLength(total)) {
     return <div className="min-h-dvh bg-background" />;
   }
 
-  const roundAccuracy = getAccuracy(session.score, 5);
+  const roundAccuracy = getAccuracy(session.score, total);
 
   return (
     <main className="mx-auto w-full max-w-[700px] px-5 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(40px+env(safe-area-inset-bottom))]">
@@ -58,7 +65,7 @@ export function ReviewScreen({
         <div className="flex-1">
           <div className="text-[28px] font-bold leading-[32px] text-primary">
             {session.score}
-            <span className="ml-1 text-[18px] font-medium text-muted-foreground">/ 5</span>
+            <span className="ml-1 text-[18px] font-medium text-muted-foreground">/ {total}</span>
           </div>
           <div className="mt-1 text-[13px] text-muted-foreground">final score</div>
         </div>

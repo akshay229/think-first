@@ -5,11 +5,13 @@ import {
   createDefaultGameData,
   deriveProgressStats,
   getSessionQuestions,
+  isChallengeLength,
   isPlayCategory,
   isValidDateKey,
   isValidOptionOrders,
   sortSessionsDescending,
   type ActiveSession,
+  type ChallengeLength,
   type CompletedSession,
   type GameData,
   type OptionOrder,
@@ -36,10 +38,22 @@ function nonNegativeInt(value: unknown, fallback = 0): number {
   return Number.isSafeInteger(value) && Number(value) >= 0 ? Number(value) : fallback;
 }
 
-function validAnswers(value: unknown, allowIncomplete: true): (number | null)[] | null;
-function validAnswers(value: unknown, allowIncomplete: false): number[] | null;
-function validAnswers(value: unknown, allowIncomplete: boolean): (number | null)[] | null {
-  if (!Array.isArray(value) || value.length !== 5) return null;
+function validAnswers(
+  value: unknown,
+  allowIncomplete: true,
+  expectedLength: number,
+): (number | null)[] | null;
+function validAnswers(
+  value: unknown,
+  allowIncomplete: false,
+  expectedLength: number,
+): number[] | null;
+function validAnswers(
+  value: unknown,
+  allowIncomplete: boolean,
+  expectedLength: number,
+): (number | null)[] | null {
+  if (!Array.isArray(value) || value.length !== expectedLength) return null;
   const isAnswer = (answer: unknown): answer is number =>
     Number.isInteger(answer) && Number(answer) >= 0 && Number(answer) <= 3;
   if (
@@ -58,31 +72,35 @@ function sanitizeActiveSession(
 ): ActiveSession | null {
   const source = record(value);
   if (!source || typeof source.id !== "string" || !isPlayCategory(source.category)) return null;
-  if (!Array.isArray(source.questionIds) || source.questionIds.length !== 5) return null;
+  if (!Array.isArray(source.questionIds) || !isChallengeLength(source.questionIds.length)) {
+    return null;
+  }
   const ids = source.questionIds;
+  const count = ids.length as ChallengeLength;
   if (
     ids.some((id) => typeof id !== "string" || !provider.getById(id)) ||
-    new Set(ids).size !== 5
+    new Set(ids).size !== count
   ) {
     return null;
   }
-  const answers = validAnswers(source.answers, true);
+  const answers = validAnswers(source.answers, true, count);
   const currentIndex = source.currentIndex;
   if (
     !answers ||
     !Number.isInteger(currentIndex) ||
     Number(currentIndex) < 0 ||
-    Number(currentIndex) > 4
+    Number(currentIndex) >= count
   ) {
     return null;
   }
   if (answers.slice(0, Number(currentIndex)).some((answer) => answer === null)) return null;
-  const optionOrders = isValidOptionOrders(source.optionOrders, 5)
+  const optionOrders = isValidOptionOrders(source.optionOrders, count)
     ? source.optionOrders.map((order) => [...order] as OptionOrder)
     : undefined;
   return {
     id: source.id,
     category: source.category as PlayCategory,
+    questionCount: count,
     questionIds: ids as string[],
     answers,
     currentIndex: Number(currentIndex),
@@ -98,15 +116,18 @@ function sanitizeCompleted(
   if (!source || typeof source.id !== "string" || !source.id || !isPlayCategory(source.category)) {
     return null;
   }
-  if (!Array.isArray(source.questionIds) || source.questionIds.length !== 5) return null;
+  if (!Array.isArray(source.questionIds) || !isChallengeLength(source.questionIds.length)) {
+    return null;
+  }
   const ids = source.questionIds;
+  const count = ids.length as ChallengeLength;
   if (
     ids.some((id) => typeof id !== "string" || !provider.getById(id)) ||
-    new Set(ids).size !== 5
+    new Set(ids).size !== count
   ) {
     return null;
   }
-  const answers = validAnswers(source.answers, false);
+  const answers = validAnswers(source.answers, false, count);
   if (
     !answers ||
     typeof source.completedAt !== "string" ||
@@ -116,18 +137,19 @@ function sanitizeCompleted(
   }
 
   const questions = getSessionQuestions({ questionIds: ids as string[] }, provider);
-  if (questions.length !== 5) return null;
+  if (questions.length !== count) return null;
 
   // Recompute score from the actual questions and selected answers.
   const score = calculateScore(questions, answers);
 
-  const optionOrders = isValidOptionOrders(source.optionOrders, 5)
+  const optionOrders = isValidOptionOrders(source.optionOrders, count)
     ? source.optionOrders.map((order) => [...order] as OptionOrder)
     : undefined;
 
   return {
     id: source.id,
     category: source.category as PlayCategory,
+    questionCount: count,
     questionIds: ids as string[],
     answers,
     score,

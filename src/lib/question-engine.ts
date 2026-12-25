@@ -113,18 +113,26 @@ export function getDifficultyTargets(
   totalCompletedGames: number,
   count: number,
 ): Record<Difficulty, number> {
-  if (count !== 5) {
-    const easy = Math.max(1, Math.round(count * 0.5));
-    const hard = totalCompletedGames >= 2 ? Math.min(1, count - easy) : 0;
-    return { Easy: easy, Medium: Math.max(0, count - easy - hard), Hard: hard };
+  if (count === 5) {
+    if (totalCompletedGames < 2) return { Easy: 4, Medium: 1, Hard: 0 };
+    if (totalCompletedGames < 5) return { Easy: 2, Medium: 2, Hard: 1 };
+    return { Easy: 1, Medium: 2, Hard: 2 };
   }
-  if (totalCompletedGames < 2) {
-    return { Easy: 4, Medium: 1, Hard: 0 };
+  if (count === 10) {
+    if (totalCompletedGames < 2) return { Easy: 7, Medium: 3, Hard: 0 };
+    if (totalCompletedGames < 5) return { Easy: 4, Medium: 4, Hard: 2 };
+    return { Easy: 3, Medium: 4, Hard: 3 };
   }
-  if (totalCompletedGames < 5) {
-    return { Easy: 2, Medium: 2, Hard: 1 };
+  if (count === 20) {
+    if (totalCompletedGames < 2) return { Easy: 14, Medium: 6, Hard: 0 };
+    if (totalCompletedGames < 5) return { Easy: 8, Medium: 8, Hard: 4 };
+    return { Easy: 6, Medium: 9, Hard: 5 };
   }
-  return { Easy: 1, Medium: 2, Hard: 2 };
+  const easyRatio = totalCompletedGames < 2 ? 0.7 : totalCompletedGames < 5 ? 0.4 : 0.3;
+  const hardRatio = totalCompletedGames < 2 ? 0 : totalCompletedGames < 5 ? 0.2 : 0.25;
+  const easy = Math.max(1, Math.round(count * easyRatio));
+  const hard = Math.min(Math.max(0, count - easy), Math.round(count * hardRatio));
+  return { Easy: easy, Medium: Math.max(0, count - easy - hard), Hard: hard };
 }
 
 function pickWithDifficultyAndCategoryBalance(

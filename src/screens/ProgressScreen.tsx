@@ -65,7 +65,7 @@ export function ProgressScreen() {
         <div className="text-right">
           <div className="text-[13px] text-muted-foreground">best score</div>
           <div className="mt-1 text-[22px] font-semibold leading-[26px] text-foreground">
-            {stats.totalGames > 0 ? `${stats.bestScore}/5` : "—"}
+            {stats.totalGames > 0 ? `${stats.bestScore}/${stats.bestScoreTotal}` : "—"}
           </div>
         </div>
       </section>
