@@ -1,0 +1,59 @@
+import { BarChart3, Gamepad2, Settings } from "lucide-react";
+
+export type TabRoute = "/" | "/progress" | "/settings";
+
+const TABS: { path: TabRoute; title: string; Icon: typeof Gamepad2 }[] = [
+  { path: "/", title: "Play", Icon: Gamepad2 },
+  { path: "/progress", title: "Progress", Icon: BarChart3 },
+  { path: "/settings", title: "Settings", Icon: Settings },
+];
+
+export const TAB_BAR_CLEARANCE = 62 + 16 * 2;
+
+export function FloatingTabBar({
+  activePath,
+  onSelect,
+}: {
+  activePath: TabRoute;
+  onSelect: (path: TabRoute) => void;
+}) {
+  return (
+    <>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 bottom-0 h-[122px] bg-gradient-to-b from-transparent via-background/85 to-background"
+      />
+      <div className="pointer-events-none fixed inset-x-0 bottom-4 flex justify-center px-5 pb-[env(safe-area-inset-bottom)]">
+        <div
+          role="tablist"
+          aria-label="Primary navigation"
+          className="pointer-events-auto flex h-[62px] items-center gap-0.5 rounded-full border border-white/10 bg-[#242426]/82 p-1 shadow-[0_8px_28px_rgba(0,0,0,0.45)] backdrop-blur-2xl backdrop-saturate-[1.8]"
+        >
+          {TABS.map(({ path, title, Icon }) => {
+            const focused = activePath === path;
+            return (
+              <button
+                key={path}
+                type="button"
+                role="tab"
+                aria-selected={focused}
+                aria-label={title}
+                onClick={() => onSelect(path)}
+                className={`flex min-h-[44px] h-full min-w-[76px] flex-col items-center justify-center gap-0.5 rounded-full px-3.5 transition-colors ${
+                  focused
+                    ? "bg-white/12 text-primary"
+                    : "bg-transparent text-foreground hover:bg-white/6"
+                }`}
+              >
+                <Icon size={22} strokeWidth={2} />
+                <span className="whitespace-nowrap text-[11px] font-semibold leading-tight">
+                  {title}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+}

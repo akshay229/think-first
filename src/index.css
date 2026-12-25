@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: #08131d;
+  --color-foreground: #f4fafc;
+  --color-card: #10232e;
+  --color-card-foreground: #f4fafc;
+  --color-primary: #52e0d0;
+  --color-primary-foreground: #06211f;
+  --color-secondary: #163440;
+  --color-secondary-foreground: #eaf8f7;
+  --color-muted: #0d202b;
+  --color-muted-foreground: #b5c9d0;
+  --color-destructive: #ff8d8d;
+  --color-destructive-foreground: #2b0d12;
+  --color-border: #24414e;
+  --color-input: #15313c;
+
+  --radius-control: 12px;
+  --radius-card: 22px;
+  --radius-hero: 28px;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: #08131d;
+    color: #f4fafc;
+    font-family:
+      -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto,
+      Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+}

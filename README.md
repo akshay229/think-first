@@ -1,24 +1,18 @@
-# Screenshot Perfect
+# Think First
 
-Implement exactly the screenshot and nothing else
+A small daily offline thinking challenge for science, logic, and better questions.
 
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/c01cdbb2-7dd1-4aa8-98bd-9c916af11fbb).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+Migrated from the imported Expo/React Native repository (`akshay229/screenshot-perfect`) to a Vite + React + TypeScript web application so it runs directly in the browser.
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+```sh
+npm install
+npm run dev
+```
+
+## Build
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+npm run build
 ```
