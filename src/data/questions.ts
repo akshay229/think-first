@@ -1,3 +1,9 @@
+import { EVERYDAY_SCIENCE_EXPANSION } from "@/data/bank/everyday-science";
+import { LOGICAL_THINKING_EXPANSION } from "@/data/bank/logical-thinking";
+import { REAL_WORLD_THINKING_EXPANSION } from "@/data/bank/real-world-thinking";
+import { FACT_OR_MYTH_EXPANSION } from "@/data/bank/fact-or-myth";
+import { AI_VS_YOU_EXPANSION } from "@/data/bank/ai-vs-you";
+
 export const QUESTION_CATEGORIES = [
   "Everyday Science",
   "Logical Thinking",
@@ -22,7 +28,7 @@ export type Question = {
   takeaway: string;
 };
 
-export const QUESTIONS: Question[] = [
+const CORE_QUESTIONS: Question[] = [
   // Everyday Science — 15 questions (25%)
   {
     id: "science-01",
@@ -403,7 +409,12 @@ export const QUESTIONS: Question[] = [
     category: "Real-World Thinking",
     difficulty: "Hard",
     prompt: "A morning survey at one gym finds that most people prefer early classes. What is the main limitation?",
-    options: ["It has no limitation", "The people surveyed may not represent all customers", "Mornings have no clock time", "Preferences cannot be surveyed"],
+    options: [
+      "Morning surveys are always shorter than evening ones",
+      "The people surveyed may not represent all customers",
+      "Preference questions cannot be analyzed accurately",
+      "Early classes are automatically more expensive",
+    ],
     answerIndex: 1,
     explanation: "People at a gym in the morning may differ from people who attend later or do not attend at all.",
     takeaway: "Ask who was left out of the sample.",
@@ -413,7 +424,12 @@ export const QUESTIONS: Question[] = [
     category: "Real-World Thinking",
     difficulty: "Easy",
     prompt: "A headline says a result doubled, from 1 case to 2. What detail adds the most context?",
-    options: ["The absolute numbers", "The headline font", "The author's favorite color", "The date format"],
+    options: [
+      "The absolute numbers",
+      "The publication day of the week",
+      "The total word count of the report",
+      "Whether the headline uses a percentage sign",
+    ],
     answerIndex: 0,
     explanation: "The relative increase is 100%, but the absolute increase is one case. Both numbers help show the scale.",
     takeaway: "Relative change and absolute change tell different parts of the story.",
@@ -423,7 +439,12 @@ export const QUESTIONS: Question[] = [
     category: "Real-World Thinking",
     difficulty: "Medium",
     prompt: "A two-for-one deal is advertised on a product you rarely use. What should you consider before buying?",
-    options: ["Buy it because it is a deal", "Whether you will use it and its unit price", "Only the banner color", "Whether the store is crowded"],
+    options: [
+      "Buy it because the per-unit price is cut in half",
+      "Whether you will use it and its unit price",
+      "How many other shoppers already picked it up",
+      "Whether the deal might expire next month",
+    ],
     answerIndex: 1,
     explanation: "A discount is useful only if the product is needed and the total amount and unit price make sense for you.",
     takeaway: "A lower price is not a saving if you would not buy it otherwise.",
@@ -547,7 +568,12 @@ export const QUESTIONS: Question[] = [
     category: "AI vs You",
     difficulty: "Easy",
     prompt: "An AI says: “Every metal is magnetic. Copper is a metal, so copper is strongly attracted to a bar magnet.” What is the main problem?",
-    options: ["Copper is not a metal", "The claim about every metal being magnetic is false", "Magnets cannot attract anything", "The conclusion follows from a true rule"],
+    options: [
+      "Copper is not classified as a metal",
+      "The claim about every metal being magnetic is false",
+      "Ordinary bar magnets only attract non-metals",
+      "The conclusion contradicts both premises",
+    ],
     answerIndex: 1,
     explanation: "Copper is a metal, but ordinary copper is not strongly attracted to a bar magnet. The AI used an overbroad factual claim.",
     takeaway: "Check a statement's premises before accepting its conclusion.",
@@ -557,9 +583,14 @@ export const QUESTIONS: Question[] = [
     category: "AI vs You",
     difficulty: "Medium",
     prompt: "An AI says: “If someone practices piano, they may improve. Alex improved, so Alex must have practiced piano.” What is missing?",
-    options: ["Improvement can have other causes", "Piano keys are not real", "The first sentence proves Alex practiced", "No one can improve at piano"],
+    options: [
+      "Improvement can have other causes",
+      "The first sentence already proves Alex practiced",
+      "Practicing never leads to improvement",
+      "Only beginners can improve at piano",
+    ],
     answerIndex: 0,
-    explanation: "Improvement could come from lessons, prior experience or another cause. The result alone does not prove which cause occurred.",
+    explanation: "Improvement could come from better rest, prior experience, an easier piece, or another cause. The result alone does not prove which cause occurred.",
     takeaway: "A possible cause is not the only possible cause.",
   },
   {
@@ -567,7 +598,12 @@ export const QUESTIONS: Question[] = [
     category: "AI vs You",
     difficulty: "Easy",
     prompt: "An AI says: “Some dogs are brown. Therefore, every brown animal is a dog.” Which check best identifies the error?",
-    options: ["It reverses a limited example into a universal rule", "It uses too many numbers", "Dogs cannot be brown", "The conclusion is a definition"],
+    options: [
+      "It reverses a limited example into a universal rule",
+      "It assumes brown animals belong to two species",
+      "It leaves out the total number of dogs worldwide",
+      "The conclusion simply restates the premise",
+    ],
     answerIndex: 0,
     explanation: "Knowing that some dogs are brown does not show that all brown animals are dogs.",
     takeaway: "Do not turn “some” into “all.”",
@@ -577,7 +613,12 @@ export const QUESTIONS: Question[] = [
     category: "AI vs You",
     difficulty: "Medium",
     prompt: "An AI says: “Water always boils at exactly 100°C, regardless of altitude.” What should you question?",
-    options: ["The word “always”", "Whether water is wet", "Whether temperature exists", "The spelling of altitude"],
+    options: [
+      "The word “always”",
+      "Whether boiling requires heat transfer",
+      "Whether water turns into vapor when boiling",
+      "Whether Celsius scales apply outdoors",
+    ],
     answerIndex: 0,
     explanation: "Boiling point depends on pressure. At higher elevations, lower air pressure makes water boil below 100°C.",
     takeaway: "Watch for absolute words that ignore changing conditions.",
@@ -587,7 +628,12 @@ export const QUESTIONS: Question[] = [
     category: "AI vs You",
     difficulty: "Easy",
     prompt: "An AI says: “The pavement is wet, so it must have rained.” What alternative should it consider?",
-    options: ["A sprinkler or cleaning could have wet it", "Pavement cannot get wet", "Rain only falls at night", "Wetness proves the exact time"],
+    options: [
+      "A sprinkler or cleaning could have wet it",
+      "Rain only falls during cooler months",
+      "Pavement absorbs moisture before it gets wet",
+      "Wetness always reveals the exact start time",
+    ],
     answerIndex: 0,
     explanation: "Rain is one possible explanation, but sprinklers, washing or a spill could also make pavement wet.",
     takeaway: "Look for other explanations that fit the same observation.",
@@ -597,7 +643,12 @@ export const QUESTIONS: Question[] = [
     category: "AI vs You",
     difficulty: "Hard",
     prompt: "An AI says: “A screening test is 90% accurate. If your result is positive, there is a 90% chance you have the condition.” What key information is missing?",
-    options: ["How common the condition is and how the test performs", "The color of the test kit", "The patient's favorite number", "Whether 90 is even"],
+    options: [
+      "How common the condition is and how the test performs",
+      "Whether the test is taken in the morning or evening",
+      "How many competing companies sell the test",
+      "Whether positive results are shown in red or green",
+    ],
     answerIndex: 0,
     explanation: "The chance of a condition after a positive result depends on the condition's base rate and the test's false-positive and false-negative rates.",
     takeaway: "A test result needs the base rate and error rates around it.",
@@ -607,7 +658,12 @@ export const QUESTIONS: Question[] = [
     category: "AI vs You",
     difficulty: "Medium",
     prompt: "An AI surveys 18 people leaving a history lecture; all dislike history. It concludes nobody likes history. What is the main flaw?",
-    options: ["The sample is not representative", "The survey has too many people", "A lecture cannot have attendees", "The result is a universal fact"],
+    options: [
+      "The sample is not representative",
+      "Eighteen responses always exceed statistical limits",
+      "Lectures cannot measure personal preferences",
+      "Only written mail surveys yield valid opinions",
+    ],
     answerIndex: 0,
     explanation: "People leaving one lecture are a narrow, self-selected group and cannot represent everyone.",
     takeaway: "A larger or more varied sample can change a sweeping conclusion.",
@@ -617,7 +673,12 @@ export const QUESTIONS: Question[] = [
     category: "AI vs You",
     difficulty: "Hard",
     prompt: "An AI says: “Every square is a rectangle. Every rectangle has four sides. Therefore, every four-sided shape is a rectangle.” Which step fails?",
-    options: ["It treats one direction of a rule as if it worked backward", "Squares do not have sides", "Rectangles have no angles", "The conclusion is narrower than its premises"],
+    options: [
+      "It treats one direction of a rule as if it worked backward",
+      "It mistakenly counts squares as four-sided shapes",
+      "It fails to mention that rectangles have parallel sides",
+      "The conclusion is narrower than its premises",
+    ],
     answerIndex: 0,
     explanation: "All rectangles have four sides, but many four-sided shapes are not rectangles. The AI reversed a one-way relationship.",
     takeaway: "A category's members do not define every object with one shared feature.",
@@ -627,11 +688,25 @@ export const QUESTIONS: Question[] = [
     category: "AI vs You",
     difficulty: "Easy",
     prompt: "An AI says: “This meal plan worked for one coworker, so it will work for everyone.” What is the safest check?",
-    options: ["Treat one person's result as an anecdote, not a universal proof", "Assume everyone has the same needs", "Ignore all personal experience", "Call the claim scientific because it sounds certain"],
+    options: [
+      "Treat one person's result as an anecdote, not a universal proof",
+      "Assume individual differences average out to zero",
+      "Disregard every personal experience as automatically false",
+      "Accept the claim because a confident answer implies testing",
+    ],
     answerIndex: 0,
     explanation: "One person's experience can be informative, but it cannot establish that the same plan works for people with different needs.",
     takeaway: "A personal example can suggest a question, not settle it for everyone.",
   },
+];
+
+export const QUESTIONS: Question[] = [
+  ...CORE_QUESTIONS,
+  ...EVERYDAY_SCIENCE_EXPANSION,
+  ...LOGICAL_THINKING_EXPANSION,
+  ...REAL_WORLD_THINKING_EXPANSION,
+  ...FACT_OR_MYTH_EXPANSION,
+  ...AI_VS_YOU_EXPANSION,
 ];
 
 export const QUESTION_BY_ID = new Map(QUESTIONS.map((question) => [question.id, question]));

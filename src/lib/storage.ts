@@ -7,10 +7,12 @@ import {
   getSessionQuestions,
   isPlayCategory,
   isValidDateKey,
+  isValidOptionOrders,
   sortSessionsDescending,
   type ActiveSession,
   type CompletedSession,
   type GameData,
+  type OptionOrder,
 } from "@/lib/game";
 import {
   getNextSeenOrder,
@@ -75,12 +77,16 @@ function sanitizeActiveSession(
     return null;
   }
   if (answers.slice(0, Number(currentIndex)).some((answer) => answer === null)) return null;
+  const optionOrders = isValidOptionOrders(source.optionOrders, 5)
+    ? source.optionOrders.map((order) => [...order] as OptionOrder)
+    : undefined;
   return {
     id: source.id,
     category: source.category as PlayCategory,
     questionIds: ids as string[],
     answers,
     currentIndex: Number(currentIndex),
+    ...(optionOrders ? { optionOrders } : {}),
   };
 }
 
@@ -115,6 +121,10 @@ function sanitizeCompleted(
   // Recompute score from the actual questions and selected answers.
   const score = calculateScore(questions, answers);
 
+  const optionOrders = isValidOptionOrders(source.optionOrders, 5)
+    ? source.optionOrders.map((order) => [...order] as OptionOrder)
+    : undefined;
+
   return {
     id: source.id,
     category: source.category as PlayCategory,
@@ -123,6 +133,7 @@ function sanitizeCompleted(
     score,
     completedAt: source.completedAt,
     ...(isValidDateKey(source.completedDate) ? { completedDate: source.completedDate } : {}),
+    ...(optionOrders ? { optionOrders } : {}),
   };
 }
 

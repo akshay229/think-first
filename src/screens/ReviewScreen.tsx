@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { QUESTION_BY_ID } from "@/data/questions";
-import { formatActivityDate, formatActivityTime, getAccuracy } from "@/lib/game";
+import { formatActivityDate, formatActivityTime, getAccuracy, getOrderedOptions } from "@/lib/game";
 import { useGame } from "@/lib/game-context";
 
 const letters = ["A", "B", "C", "D"];
@@ -93,46 +93,48 @@ export function ReviewScreen({
                 {question.prompt}
               </h2>
               <div className="mt-3 flex flex-col gap-2">
-                {question.options.map((option, optionIndex) => {
-                  const isCorrect = optionIndex === question.answerIndex;
-                  const isPlayerChoice = optionIndex === playerAnswer;
-                  return (
-                    <div
-                      key={`${question.id}-review-${optionIndex}`}
-                      className={`flex min-h-[46px] items-center gap-2 rounded-control px-3 py-2 ${
-                        isCorrect
-                          ? "border border-primary/50 bg-secondary"
-                          : isPlayerChoice
-                            ? "border border-destructive/50 bg-card"
-                            : ""
-                      }`}
-                    >
-                      <span
-                        className={`w-6 shrink-0 text-[13px] font-semibold ${
+                {getOrderedOptions(question, session, index).map(
+                  ({ originalIndex, text: option }, displayIndex) => {
+                    const isCorrect = originalIndex === question.answerIndex;
+                    const isPlayerChoice = originalIndex === playerAnswer;
+                    return (
+                      <div
+                        key={`${question.id}-review-${originalIndex}`}
+                        className={`flex min-h-[46px] items-center gap-2 rounded-control px-3 py-2 ${
                           isCorrect
-                            ? "text-primary"
+                            ? "border border-primary/50 bg-secondary"
                             : isPlayerChoice
-                              ? "text-destructive"
-                              : "text-muted-foreground"
+                              ? "border border-destructive/50 bg-card"
+                              : ""
                         }`}
                       >
-                        {letters[optionIndex]}
-                      </span>
-                      <span className="flex-1 text-[14px] leading-[20px] text-foreground">
-                        {option}
-                      </span>
-                      {isCorrect ? (
-                        <span className="shrink-0 text-[11px] font-semibold text-primary">
-                          {isPlayerChoice ? "YOUR PICK · RIGHT" : "RIGHT ANSWER"}
+                        <span
+                          className={`w-6 shrink-0 text-[13px] font-semibold ${
+                            isCorrect
+                              ? "text-primary"
+                              : isPlayerChoice
+                                ? "text-destructive"
+                                : "text-muted-foreground"
+                          }`}
+                        >
+                          {letters[displayIndex]}
                         </span>
-                      ) : isPlayerChoice ? (
-                        <span className="shrink-0 text-[11px] font-semibold text-destructive">
-                          YOUR PICK
+                        <span className="flex-1 text-[14px] leading-[20px] text-foreground">
+                          {option}
                         </span>
-                      ) : null}
-                    </div>
-                  );
-                })}
+                        {isCorrect ? (
+                          <span className="shrink-0 text-[11px] font-semibold text-primary">
+                            {isPlayerChoice ? "YOUR PICK · RIGHT" : "RIGHT ANSWER"}
+                          </span>
+                        ) : isPlayerChoice ? (
+                          <span className="shrink-0 text-[11px] font-semibold text-destructive">
+                            YOUR PICK
+                          </span>
+                        ) : null}
+                      </div>
+                    );
+                  },
+                )}
               </div>
               <p className="mt-3 text-[14px] leading-[21px] text-muted-foreground">
                 {question.explanation}

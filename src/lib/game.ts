@@ -23,12 +23,15 @@ export type { QuestionHistory, QuestionHistoryEntry };
 export type CategoryProgress = { answered: number; correct: number };
 export type UserSettings = { soundEnabled: boolean; vibrationEnabled: boolean };
 
+export type OptionOrder = [number, number, number, number];
+
 export type ActiveSession = {
   id: string;
   category: PlayCategory;
   questionIds: string[];
   answers: (number | null)[];
   currentIndex: number;
+  optionOrders?: OptionOrder[];
 };
 
 export type CompletedSession = {
@@ -39,6 +42,7 @@ export type CompletedSession = {
   score: number;
   completedAt: string;
   completedDate?: string;
+  optionOrders?: OptionOrder[];
 };
 
 export type ProgressStats = {
@@ -114,6 +118,57 @@ function generateSessionId(now: number, random: () => number): string {
   return `${now.toString(36)}-${Math.floor(random() * 1_000_000_000).toString(36)}`;
 }
 
+const DEFAULT_OPTION_ORDER: OptionOrder = [0, 1, 2, 3];
+
+export function shuffleOptionOrder(random: () => number = Math.random): OptionOrder {
+  const order: OptionOrder = [0, 1, 2, 3];
+  for (let i = order.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    const tmp = order[i];
+    order[i] = order[j];
+    order[j] = tmp;
+  }
+  return order;
+}
+
+export function isValidOptionOrder(value: unknown): value is OptionOrder {
+  if (!Array.isArray(value) || value.length !== 4) return false;
+  const seen = new Set<number>();
+  for (const item of value) {
+    if (!Number.isInteger(item) || item < 0 || item > 3 || seen.has(item)) return false;
+    seen.add(item);
+  }
+  return seen.size === 4;
+}
+
+export function isValidOptionOrders(value: unknown, expectedCount = 5): value is OptionOrder[] {
+  return (
+    Array.isArray(value) &&
+    value.length === expectedCount &&
+    value.every((entry) => isValidOptionOrder(entry))
+  );
+}
+
+export function getOptionOrder(
+  session: Pick<ActiveSession, "optionOrders"> | undefined,
+  questionPosition: number,
+): OptionOrder {
+  const candidate = session?.optionOrders?.[questionPosition];
+  return isValidOptionOrder(candidate) ? candidate : DEFAULT_OPTION_ORDER;
+}
+
+export function getOrderedOptions(
+  question: Question,
+  session: Pick<ActiveSession, "optionOrders"> | undefined,
+  questionPosition: number,
+): Array<{ originalIndex: number; text: string }> {
+  const order = getOptionOrder(session, questionPosition);
+  return order.map((originalIndex) => ({
+    originalIndex,
+    text: question.options[originalIndex],
+  }));
+}
+
 export function makeSession(
   category: PlayCategory,
   recentQuestionIds: readonly string[],
@@ -140,12 +195,17 @@ export function makeSession(
 
   if (selection.questionIds.length < count) return null;
 
+  const optionOrders: OptionOrder[] = Array.from({ length: count }, () =>
+    shuffleOptionOrder(random),
+  );
+
   return {
     id: generateSessionId(now, random),
     category,
     questionIds: selection.questionIds,
     answers: Array(count).fill(null) as (number | null)[],
     currentIndex: 0,
+    optionOrders,
   };
 }
 
@@ -443,6 +503,9 @@ export function completeSessionData(
     score,
     completedAt,
     completedDate: today,
+    ...(isValidOptionOrders(session.optionOrders, 5)
+      ? { optionOrders: session.optionOrders.map((order) => [...order] as OptionOrder) }
+      : {}),
   };
 
   // Ensure all 5 questions are recorded in questionHistory with final outcomes.

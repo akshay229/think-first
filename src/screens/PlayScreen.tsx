@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { QUESTION_BY_ID } from "@/data/questions";
 import { playAnswerCue, triggerVibration } from "@/lib/feedback";
+import { getOrderedOptions } from "@/lib/game";
 import { useGame } from "@/lib/game-context";
 
 const letters = ["A", "B", "C", "D"];
@@ -108,25 +109,26 @@ export function PlayScreen({
       </h1>
 
       <div className="mt-6 flex flex-col gap-3">
-        {question.options.map((option, answerIndex) => {
-          const correct = selectedAnswer !== null && answerIndex === question.answerIndex;
-          const incorrectSelection =
-            selectedAnswer === answerIndex && selectedAnswer !== question.answerIndex;
-          const selected = selectedAnswer === answerIndex;
-          return (
-            <button
-              key={`${question.id}-${answerIndex}`}
-              type="button"
-              aria-pressed={selected}
-              aria-label={`${letters[answerIndex]}. ${option}${
-                correct
-                  ? ", correct answer"
-                  : incorrectSelection
-                    ? ", your answer, incorrect"
-                    : ""
-              }`}
-              disabled={selectedAnswer !== null}
-              onClick={() => handleAnswer(answerIndex)}
+        {getOrderedOptions(question, session, session.currentIndex).map(
+          ({ originalIndex, text: option }, displayIndex) => {
+            const correct = selectedAnswer !== null && originalIndex === question.answerIndex;
+            const incorrectSelection =
+              selectedAnswer === originalIndex && selectedAnswer !== question.answerIndex;
+            const selected = selectedAnswer === originalIndex;
+            return (
+              <button
+                key={`${question.id}-${originalIndex}`}
+                type="button"
+                aria-pressed={selected}
+                aria-label={`${letters[displayIndex]}. ${option}${
+                  correct
+                    ? ", correct answer"
+                    : incorrectSelection
+                      ? ", your answer, incorrect"
+                      : ""
+                }`}
+                disabled={selectedAnswer !== null}
+                onClick={() => handleAnswer(originalIndex)}
               className={`flex min-h-[64px] w-full items-center gap-3 rounded-control border px-4 py-3 text-left transition-colors active:opacity-80 disabled:opacity-100 ${
                 correct
                   ? "border-primary bg-secondary"
@@ -144,7 +146,7 @@ export function PlayScreen({
                       : "bg-secondary text-secondary-foreground"
                 }`}
               >
-                {letters[answerIndex]}
+                {letters[displayIndex]}
               </span>
               <span className="flex-1 text-[16px] leading-[23px] text-foreground">{option}</span>
               {correct ? (
@@ -156,8 +158,9 @@ export function PlayScreen({
                 </span>
               ) : null}
             </button>
-          );
-        })}
+            );
+          },
+        )}
       </div>
 
       {selectedAnswer !== null ? (
